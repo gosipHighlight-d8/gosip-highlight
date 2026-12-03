@@ -195,7 +195,7 @@ export default function ArticlePage() {
 
                   <span className="mt-5 inline-block">
   <span className="text-[10px] font-black tracking-widest text-[#f5d000]">
-    READ THE FULL STORY →
+    READ FULL STORY →
   </span>
 </span>
                 </div>
