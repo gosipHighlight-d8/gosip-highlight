@@ -13,32 +13,66 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = "https://gosip-highlight.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+
   title: {
-    default: "Gosip Highlight Media | NBA & WNBA News",
-    template: "%s | Gosip Highlight Media",
+    default: "Gosip Highlight | Latest NBA & WNBA Basketball News",
+    template: "%s | Gosip Highlight",
   },
+
   description:
-    "Your daily dose of NBA and WNBA basketball. Get the latest basketball news, player stories, game highlights, analysis, and trending stories.",
+    "Stay updated with the latest NBA and WNBA news, basketball highlights, player stories, game analysis, breaking stories and trending basketball moments.",
+
   keywords: [
     "NBA news",
     "WNBA news",
+    "NBA basketball",
+    "WNBA basketball",
     "basketball news",
     "NBA highlights",
     "WNBA highlights",
-    "basketball stories",
     "NBA player stories",
     "WNBA player stories",
+    "basketball analysis",
   ],
+
+  applicationName: "Gosip Highlight Media",
+
+  alternates: {
+    canonical: "/",
+  },
+
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+    },
+  },
+
   verification: {
     google: "g3sWrL7hyKfRMa8m0mv-HJTVTXsKw0HrlW3-6pvmOjM",
   },
+
   openGraph: {
-    title: "Gosip Highlight Media",
+    title: "Gosip Highlight | NBA & WNBA Basketball News",
     description:
-      "Your daily dose of NBA and WNBA basketball.",
+      "Your daily dose of NBA and WNBA basketball news, highlights, player stories and analysis.",
+    url: siteUrl,
     siteName: "Gosip Highlight Media",
+    locale: "en_US",
     type: "website",
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "Gosip Highlight | NBA & WNBA News",
+    description:
+      "Your daily dose of NBA and WNBA basketball news, highlights and stories.",
   },
 };
 
