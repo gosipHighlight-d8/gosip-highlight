@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 type Article = {
@@ -12,232 +13,172 @@ type Article = {
   category: string | null;
   description: string | null;
   image_url: string | null;
+  author: string | null;
+  content: string | null;
   created_at: string;
 };
 
-export default function Home() {
-  const [stories, setStories] = useState<Article[]>([]);
+export default function ArticlePage() {
+  const params = useParams<{ slug: string }>();
+  const slug = params.slug;
+
+  const [article, setArticle] = useState<Article | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    async function loadStories() {
+    async function loadArticle() {
+      setLoading(true);
+      setError(false);
+
       const { data, error } = await supabase
         .from("articles")
-        .select("id, title, slug, category, description, image_url, created_at")
+        .select(
+          "id, title, slug, category, description, image_url, author, content, created_at"
+        )
+        .eq("slug", slug)
         .eq("status", "published")
-        .order("created_at", { ascending: false })
-        .limit(9);
+        .maybeSingle();
 
       if (error) {
-        console.error("Homepage articles error:", error.message);
+        console.error("Article loading error:", error.message);
+        setError(true);
       } else {
-        setStories(data || []);
+        setArticle(data as Article | null);
       }
 
       setLoading(false);
     }
 
-    loadStories();
-  }, []);
+    if (slug) {
+      loadArticle();
+    }
+  }, [slug]);
 
-  const nbaStories = stories.filter(
-    (story) => story.category?.toUpperCase() === "NBA"
-  );
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#090909] text-white">
+        <p className="text-sm text-gray-400">Loading article...</p>
+      </main>
+    );
+  }
 
-  const wnbaStories = stories.filter(
-    (story) => story.category?.toUpperCase() === "WNBA"
-  );
+  if (error || !article) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[#090909] px-5 text-center text-white">
+        <h1 className="text-4xl font-black">STORY NOT FOUND</h1>
+        <p className="mt-4 text-gray-400">
+          This article may have been removed or is not published.
+        </p>
+        <Link
+          href="/articles"
+          className="mt-8 rounded-full bg-[#f5d000] px-7 py-3 text-xs font-black text-black"
+        >
+          BACK TO ALL STORIES
+        </Link>
+      </main>
+    );
+  }
+
+  const paragraphs =
+    typeof article.content === "string"
+      ? article.content
+          .split(/\n+/)
+          .map((paragraph) => paragraph.trim())
+          .filter(Boolean)
+      : [];
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#090909] text-white">
-
-      {/* ANNOUNCEMENT BAR */}
+    <main className="min-h-screen bg-[#090909] text-white">
       <div className="bg-[#f5d000] px-4 py-2 text-center text-[10px] font-black tracking-[0.2em] text-black sm:text-xs">
         GOSIP HIGHLIGHT — YOUR DAILY DOSE OF BASKETBALL
       </div>
 
-      {/* HEADER */}
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#090909]/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5">
-          <Link href="/" className="text-xl font-black tracking-tighter sm:text-2xl">
+      <header className="border-b border-white/10 bg-[#090909]">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
+          <Link href="/" className="text-xl font-black tracking-tighter">
             GOSIP<span className="text-[#f5d000]">HIGHLIGHT</span>
           </Link>
 
-          <nav className="flex items-center gap-5 text-xs font-black sm:gap-8">
-            <Link href="/" className="text-[#f5d000]">HOME</Link>
-            <Link href="/nba" className="text-gray-300 transition hover:text-[#f5d000]">NBA</Link>
-            <Link href="/wnba" className="text-gray-300 transition hover:text-[#f5d000]">WNBA</Link>
-            <Link href="/articles" className="hidden text-gray-300 transition hover:text-[#f5d000] sm:block">ALL STORIES</Link>
-          </nav>
+          <Link
+            href="/articles"
+            className="text-xs font-black text-[#f5d000] hover:text-white"
+          >
+            ALL STORIES
+          </Link>
         </div>
       </header>
 
-      {/* HERO */}
-      <section className="relative border-b border-white/10">
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/90 to-transparent" />
-        <div className="relative mx-auto max-w-7xl px-5 py-24 sm:py-36">
-          <p className="mb-5 text-xs font-black tracking-[0.3em] text-[#f5d000]">
-            THE GAME NEVER STOPS
-          </p>
+      <article className="mx-auto max-w-4xl px-5 py-12 sm:py-16">
+        <Link
+          href="/articles"
+          className="text-xs font-bold text-[#f5d000] hover:text-white"
+        >
+          ← BACK TO ARTICLES
+        </Link>
 
-          <h1 className="max-w-4xl text-5xl font-black leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl">
-            THE STORIES
-            <br />
-            <span className="text-[#f5d000]">BEHIND THE GAME.</span>
+        <div className="mt-8">
+          <span className="rounded-full bg-[#f5d000] px-4 py-2 text-[10px] font-black text-black">
+            {article.category || "BASKETBALL"}
+          </span>
+
+          <h1 className="mt-7 text-4xl font-black leading-tight sm:text-6xl">
+            {article.title}
           </h1>
 
-          <p className="mt-7 max-w-xl text-sm leading-7 text-gray-400 sm:text-base">
-            Your home for the biggest NBA and WNBA stories, unforgettable
-            performances, rising stars and everything changing basketball.
-          </p>
-
-          <div className="mt-9 flex flex-wrap gap-4">
-            <Link href="/nba" className="rounded-full bg-[#f5d000] px-8 py-4 text-xs font-black text-black transition hover:bg-white">
-              EXPLORE NBA
-            </Link>
-            <Link href="/wnba" className="rounded-full border border-white/20 px-8 py-4 text-xs font-black transition hover:border-[#f5d000] hover:text-[#f5d000]">
-              EXPLORE WNBA
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* CATEGORY STRIP */}
-      <section className="border-b border-white/10 bg-[#111111]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-5 py-6">
-          <span className="text-xs font-black tracking-widest text-[#f5d000]">COVERING THE GAME</span>
-          <div className="flex flex-wrap gap-6 text-xs font-bold text-gray-400">
-            <span>NBA NEWS</span>
-            <span>WNBA NEWS</span>
-            <span>PLAYER STORIES</span>
-            <span>BIG MOMENTS</span>
-          </div>
-        </div>
-      </section>
-
-      {/* LATEST STORIES */}
-      <section className="mx-auto max-w-7xl px-5 py-20">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="mb-3 text-[10px] font-black tracking-[0.3em] text-[#f5d000]">
-              WHAT'S HAPPENING
+          {article.description && (
+            <p className="mt-6 text-lg leading-8 text-gray-400">
+              {article.description}
             </p>
-            <h2 className="text-3xl font-black sm:text-5xl">LATEST STORIES</h2>
-          </div>
+          )}
 
-          <Link href="/articles" className="text-xs font-black text-[#f5d000] hover:text-white">
-            VIEW ALL STORIES →
-          </Link>
+          <div className="mt-6 flex flex-wrap gap-4 text-xs text-gray-500">
+            {article.author && <span>By {article.author}</span>}
+            <span>
+              {new Date(article.created_at).toLocaleDateString("en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </span>
+          </div>
         </div>
 
-        {loading ? (
-          <p className="py-16 text-center text-sm text-gray-400">
-            Loading the latest stories...
-          </p>
-        ) : stories.length === 0 ? (
-          <div className="rounded-3xl border border-white/10 bg-[#111111] px-6 py-16 text-center">
-            <h3 className="text-2xl font-black">THE COURT IS WAITING.</h3>
-            <p className="mt-3 text-sm text-gray-400">
-              Published stories will appear here as soon as you add them.
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {stories.map((story) => (
-              <Link
-                key={story.id}
-                href={`/articles/${story.slug}`}
-                className="group overflow-hidden rounded-2xl border border-white/10 bg-[#111111] transition hover:-translate-y-1 hover:border-[#f5d000]/60"
-              >
-                <div className="relative h-56 overflow-hidden bg-[#1b1b1b]">
-                  {story.image_url ? (
-                    <img
-                      src={story.image_url}
-                      alt={story.title}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-5xl font-black text-[#f5d000]">
-                      GH
-                    </div>
-                  )}
-
-                  <span className="absolute left-4 top-4 rounded-full bg-[#f5d000] px-3 py-2 text-[9px] font-black text-black">
-                    {story.category || "BASKETBALL"}
-                  </span>
-                </div>
-
-                <div className="p-6">
-                  <h3 className="text-xl font-black leading-snug transition group-hover:text-[#f5d000]">
-                    {story.title}
-                  </h3>
-
-                  <p className="mt-3 line-clamp-3 text-sm leading-6 text-gray-400">
-                    {story.description || "Read the latest basketball story from Gosip Highlight."}
-                  </p>
-
-                  <p className="mt-6 text-[10px] font-black tracking-widest text-[#f5d000]">
-                    READ FULL STORY →
-                  </p>
-                </div>
-              </Link>
-            ))}
+        {article.image_url && (
+          <div className="mt-10 overflow-hidden rounded-2xl">
+            <img
+              src={article.image_url}
+              alt={article.title}
+              className="max-h-[550px] w-full object-cover"
+            />
           </div>
         )}
-      </section>
 
-      {/* NBA AND WNBA SECTIONS */}
-      <section className="border-y border-white/10 bg-[#111111]">
-        <div className="mx-auto grid max-w-7xl gap-6 px-5 py-16 md:grid-cols-2">
-
-          <Link href="/nba" className="group rounded-3xl border border-white/10 bg-[#090909] p-9 transition hover:border-[#f5d000]/60 sm:p-12">
-            <p className="text-xs font-black tracking-widest text-[#f5d000]">MEN'S BASKETBALL</p>
-            <h2 className="mt-5 text-4xl font-black sm:text-5xl">NBA</h2>
-            <p className="mt-4 text-sm leading-7 text-gray-400">
-              Superstars, rivalries, record-breaking performances and the biggest
-              stories from around the league.
-            </p>
-            <p className="mt-8 text-xs font-black text-[#f5d000]">EXPLORE NBA →</p>
-            <p className="mt-5 text-xs text-gray-500">
-              {nbaStories.length} published NBA {nbaStories.length === 1 ? "story" : "stories"} on the homepage
-            </p>
-          </Link>
-
-          <Link href="/wnba" className="group rounded-3xl border border-white/10 bg-[#090909] p-9 transition hover:border-[#f5d000]/60 sm:p-12">
-            <p className="text-xs font-black tracking-widest text-[#f5d000]">WOMEN'S BASKETBALL</p>
-            <h2 className="mt-5 text-4xl font-black sm:text-5xl">WNBA</h2>
-            <p className="mt-4 text-sm leading-7 text-gray-400">
-              The stars, rising talent, game-changing moments and developments
-              shaping women's basketball.
-            </p>
-            <p className="mt-8 text-xs font-black text-[#f5d000]">EXPLORE WNBA →</p>
-            <p className="mt-5 text-xs text-gray-500">
-              {wnbaStories.length} published WNBA {wnbaStories.length === 1 ? "story" : "stories"} on the homepage
-            </p>
-          </Link>
-
+        <div className="mt-12 space-y-6 text-base leading-8 text-gray-300 sm:text-lg">
+          {paragraphs.length > 0 ? (
+            paragraphs.map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))
+          ) : (
+            <p>This article has no content yet.</p>
+          )}
         </div>
-      </section>
 
-      {/* FOOTER */}
-      <footer className="bg-black">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-5 py-12 text-center sm:flex-row sm:text-left">
-          <Link href="/" className="text-lg font-black">
-            GOSIP<span className="text-[#f5d000]">HIGHLIGHT</span>
+        <div className="mt-16 border-t border-white/10 pt-8">
+          <Link
+            href="/articles"
+            className="inline-block rounded-full bg-[#f5d000] px-8 py-4 text-xs font-black text-black transition hover:bg-white"
+          >
+            READ MORE STORIES
           </Link>
-
-          <p className="text-xs text-gray-500">
-            © 2026 Gosip Highlight. All rights reserved.
-          </p>
-
-          <div className="flex gap-5 text-xs font-bold text-gray-400">
-            <Link href="/nba" className="hover:text-[#f5d000]">NBA</Link>
-            <Link href="/wnba" className="hover:text-[#f5d000]">WNBA</Link>
-            <Link href="/articles" className="hover:text-[#f5d000]">ARTICLES</Link>
-          </div>
         </div>
+      </article>
+
+      <footer className="border-t border-white/10 bg-black px-5 py-10 text-center">
+        <p className="text-xs text-gray-500">
+          © 2026 Gosip Highlight. All rights reserved.
+        </p>
       </footer>
-
     </main>
   );
 }
