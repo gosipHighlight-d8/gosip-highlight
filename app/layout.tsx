@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -29,6 +30,9 @@ export const metadata: Metadata = {
     "NBA player stories",
     "WNBA player stories",
   ],
+  verification: {
+    google: "g3sWrL7hyKfRMa8m0mv-HJTVTXsKw0HrlW3-6pvmOjM",
+  },
   openGraph: {
     title: "Gosip Highlight Media",
     description:
@@ -37,7 +41,6 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
-
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
