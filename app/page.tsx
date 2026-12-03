@@ -398,9 +398,8 @@ export default function Home() {
           <p className="text-xs text-gray-600">
             © 2026 Gosip Highlight. All rights reserved.
           </p>
-        </div>
-      </footer>
-
-    </main>
-  );
+              </div>
+    </footer>
+  </main>
+);
 }
