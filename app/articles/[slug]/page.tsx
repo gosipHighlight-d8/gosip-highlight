@@ -1,4 +1,5 @@
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase-server";
@@ -9,9 +10,7 @@ type ArticlePageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export default async function ArticlePage({ params }: ArticlePageProps) {
-  const { slug } = await params;
-
+async function getArticle(slug: string) {
   const supabase = await createClient();
 
   const { data: article, error } = await supabase
@@ -27,6 +26,87 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     console.error("Article loading error:", error.message);
     throw new Error("Could not load this article.");
   }
+
+  return article;
+}
+
+// Automatic SEO and social media metadata
+export async function generateMetadata({
+  params,
+}: ArticlePageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const article = await getArticle(slug);
+
+  if (!article) {
+    return {
+      title: "Article Not Found | Gosip Highlight",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  const siteUrl = "https://gosip-highlight.vercel.app";
+  const articleUrl = `${siteUrl}/articles/${article.slug}`;
+
+  const description =
+    article.description ||
+    `Read the latest ${article.category || "basketball"} news on Gosip Highlight Media.`;
+
+  return {
+    title: `${article.title} | Gosip Highlight`,
+    description,
+
+    alternates: {
+      canonical: articleUrl,
+    },
+
+    openGraph: {
+      title: article.title,
+      description,
+      url: articleUrl,
+      siteName: "Gosip Highlight Media",
+      type: "article",
+      locale: "en_US",
+
+      publishedTime: article.created_at,
+
+      authors: article.author
+        ? [article.author]
+        : ["Gosip Highlight Media"],
+
+      ...(article.image_url
+        ? {
+            images: [
+              {
+                url: article.image_url,
+                alt: article.title,
+              },
+            ],
+          }
+        : {}),
+    },
+
+    twitter: {
+      card: article.image_url
+        ? "summary_large_image"
+        : "summary",
+      title: article.title,
+      description,
+
+      ...(article.image_url
+        ? {
+            images: [article.image_url],
+          }
+        : {}),
+    },
+  };
+}
+
+export default async function ArticlePage({ params }: ArticlePageProps) {
+  const { slug } = await params;
+  const article = await getArticle(slug);
 
   if (!article) {
     notFound();
@@ -49,22 +129,30 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     "@type": "NewsArticle",
     headline: article.title,
     description: article.description || article.title,
-    ...(article.image_url ? { image: [article.image_url] } : {}),
+
+    ...(article.image_url
+      ? { image: [article.image_url] }
+      : {}),
+
     datePublished: article.created_at,
     dateModified: article.created_at,
+
     author: {
       "@type": article.author ? "Person" : "Organization",
       name: article.author || "Gosip Highlight Media",
     },
+
     publisher: {
       "@type": "Organization",
       name: "Gosip Highlight Media",
       url: siteUrl,
     },
+
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": articleUrl,
     },
+
     articleSection: article.category || "Basketball",
     inLanguage: "en-US",
   };
