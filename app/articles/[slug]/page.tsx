@@ -40,8 +40,46 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           .filter(Boolean)
       : [];
 
+  // Article Schema Markup for Google
+  const siteUrl = "https://gosip-highlight.vercel.app";
+  const articleUrl = `${siteUrl}/articles/${article.slug}`;
+
+  const articleSchema = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: article.title,
+    description: article.description || article.title,
+    ...(article.image_url ? { image: [article.image_url] } : {}),
+    datePublished: article.created_at,
+    dateModified: article.created_at,
+    author: {
+      "@type": article.author ? "Person" : "Organization",
+      name: article.author || "Gosip Highlight Media",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "Gosip Highlight Media",
+      url: siteUrl,
+    },
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": articleUrl,
+    },
+    articleSection: article.category || "Basketball",
+    inLanguage: "en-US",
+  };
+
   return (
     <main className="min-h-screen bg-[#090909] text-white">
+
+      {/* Google Article Schema Markup */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(articleSchema).replace(/</g, "\\u003c"),
+        }}
+      />
+
       <div className="bg-[#f5d000] px-4 py-2 text-center text-[10px] font-black tracking-[0.2em] text-black sm:text-xs">
         GOSIP HIGHLIGHT — YOUR DAILY DOSE OF BASKETBALL
       </div>
