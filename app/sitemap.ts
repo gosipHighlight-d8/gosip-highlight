@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .select("slug, updated_at, created_at")
     .eq("status", "published");
 
-  const baseUrl = "https://YOUR-DOMAIN.com";
+  const baseUrl = "https://gosip-highlight.vercel.app";
 
   const articleUrls = (articles ?? []).map((article) => ({
     url: `${baseUrl}/articles/${article.slug}`,
