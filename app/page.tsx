@@ -17,19 +17,27 @@ type Story = {
 export default function Home() {
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     async function loadStories() {
-      const { data, error } = await supabase
-        .from("articles")
-        .select("id, title, category, description, image_url, slug")
-        .eq("status", "published")
-        .order("created_at", { ascending: false })
-        .limit(12);
+      try {
+        setLoading(true);
+        setLoadError("");
 
-      if (error) {
-        console.error("Homepage articles error:", error.message);
-      } else {
+        const { data, error } = await supabase
+          .from("articles")
+          .select("id, title, category, description, image_url, slug")
+          .eq("status", "published")
+          .order("created_at", { ascending: false })
+          .limit(12);
+
+        if (error) {
+          console.error("Homepage articles error:", error);
+          setLoadError(error.message);
+          return;
+        }
+
         setStories(
           (data || []).map((article) => ({
             id: article.id,
@@ -42,9 +50,12 @@ export default function Home() {
             link: `/articles/${article.slug}`,
           }))
         );
+      } catch (error) {
+        console.error("Homepage loading error:", error);
+        setLoadError("Unable to load articles. Please try again.");
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     }
 
     loadStories();
@@ -52,9 +63,11 @@ export default function Home() {
 
   const featured = stories[0];
   const latest = stories.slice(1, 7);
+
   const nbaStories = stories.filter(
     (story) => story.category.toUpperCase() === "NBA"
   );
+
   const wnbaStories = stories.filter(
     (story) => story.category.toUpperCase() === "WNBA"
   );
@@ -71,6 +84,7 @@ export default function Home() {
             alt={story.title}
             className="h-56 w-full object-cover transition duration-500 group-hover:scale-105"
           />
+
           <span className="absolute left-4 top-4 rounded-full bg-yellow-400 px-3 py-2 text-[10px] font-black text-black">
             {story.category}
           </span>
@@ -130,6 +144,15 @@ export default function Home() {
       <div className="bg-yellow-400 px-4 py-3 text-center text-[10px] font-black tracking-[0.2em] text-black md:text-xs">
         YOUR DAILY DOSE OF NBA & WNBA BASKETBALL
       </div>
+
+      {/* ARTICLE LOADING ERROR */}
+      {loadError && (
+        <div className="mx-auto max-w-7xl px-5 py-5">
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-300">
+            <strong>Article loading error:</strong> {loadError}
+          </div>
+        </div>
+      )}
 
       {/* HERO INTRODUCTION */}
       <section className="border-b border-white/10 bg-[#0b0b0b]">
@@ -376,30 +399,38 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="border-t border-white/10 bg-[#050505]">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-5 py-10 md:flex-row md:items-center">
-          <div>
-            <Link href="/" className="text-xl font-black">
-              GOSIP <span className="text-yellow-400">HIGHLIGHT</span>
-            </Link>
-            <p className="mt-2 text-sm text-gray-500">
-              The stories behind the game.
-            </p>
-          </div>
+      
+{/* FOOTER */}
+<footer className="border-t border-white/10 bg-[#050505]">
+  <div className="mx-auto max-w-7xl px-5 py-10">
+    <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
+      <div>
+        <Link href="/" className="text-xl font-black">
+          GOSIP <span className="text-yellow-400">HIGHLIGHT</span>
+        </Link>
+        <p className="mt-2 text-sm text-gray-500">
+          Your Daily Dose of NBA & WNBA Basketball.
+        </p>
+      </div>
 
-          <div className="flex flex-wrap gap-6 text-sm font-bold text-gray-400">
-            <Link href="/" className="hover:text-yellow-400">Home</Link>
-            <Link href="/nba" className="hover:text-yellow-400">NBA</Link>
-            <Link href="/wnba" className="hover:text-yellow-400">WNBA</Link>
-            <Link href="/articles" className="hover:text-yellow-400">Articles</Link>
-          </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-4 text-sm font-bold text-gray-400">
+        <Link href="/" className="hover:text-yellow-400">Home</Link>
+        <Link href="/nba" className="hover:text-yellow-400">NBA</Link>
+        <Link href="/wnba" className="hover:text-yellow-400">WNBA</Link>
+        <Link href="/articles" className="hover:text-yellow-400">Articles</Link>
+        <Link href="/about" className="hover:text-yellow-400">About Us</Link>
+        <Link href="/contact" className="hover:text-yellow-400">Contact Us</Link>
+        <Link href="/privacy-policy" className="hover:text-yellow-400">Privacy Policy</Link>
+      </div>
+    </div>
 
-          <p className="text-xs text-gray-600">
-            © 2026 Gosip Highlight. All rights reserved.
-          </p>
-              </div>
-    </footer>
-  </main>
+    <div className="mt-8 border-t border-white/10 pt-6 text-center">
+      <p className="text-xs text-gray-600">
+        © 2026 Gosip Highlight Media. All rights reserved.
+      </p>
+    </div>
+  </div>
+</footer>
+</main>
 );
 }
